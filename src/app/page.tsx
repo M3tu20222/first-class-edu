@@ -1,65 +1,160 @@
-import Image from "next/image";
+import Link from "next/link";
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <div className="flex flex-col flex-1">
+      {/* Hero Section */}
+      <section className="relative px-6 py-20 text-center">
+        <div className="mx-auto max-w-4xl space-y-8">
+          {/* Fun animated title */}
+          <div className="space-y-4">
+            <h1 className="text-5xl md:text-7xl font-bold text-primary animate-bounce-soft">
+              İkinci Sınıf
+            </h1>
+            <p className="text-2xl md:text-3xl text-muted-foreground font-medium">
+              Eğitim Platformu 🎒
+            </p>
+          </div>
+
+          <p className="text-lg md:text-xl max-w-2xl mx-auto leading-relaxed">
+            Öğrenmenin eğlenceli olduğu yer! Derslerini çalış, rozetleri topla,
+            arkadaşlarınla etkileşime geç.
           </p>
+
+          {/* CTA Buttons */}
+          <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
+            <Link
+              href="/auth/register"
+              className="inline-flex items-center justify-center gap-2 px-8 py-4 text-lg font-semibold rounded-full bg-primary text-primary-foreground shadow-lg hover:shadow-xl transition-all hover:scale-105 animate-float"
+            >
+              🚀 Başla
+            </Link>
+            <Link
+              href="/about"
+              className="inline-flex items-center justify-center gap-2 px-8 py-4 text-lg font-semibold rounded-full bg-secondary text-secondary-foreground shadow-md hover:shadow-lg transition-all hover:scale-105"
+            >
+              📖 Hakkında
+            </Link>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </section>
+
+      {/* Features Section */}
+      <section className="px-6 py-16 bg-muted/30">
+        <div className="mx-auto max-w-6xl">
+          <h2 className="text-3xl md:text-4xl font-bold text-center mb-12">
+            Platformun Özellikleri ✨
+          </h2>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {/* Feature Cards */}
+            {features.map((feature, index) => (
+              <div
+                key={index}
+                className="card-hover p-6 rounded-3xl bg-card shadow-md border-2 border-border/50"
+              >
+                <div className="text-5xl mb-4">{feature.emoji}</div>
+                <h3 className="text-xl font-bold mb-2 text-primary">
+                  {feature.title}
+                </h3>
+                <p className="text-muted-foreground">{feature.description}</p>
+              </div>
+            ))}
+          </div>
         </div>
-      </main>
+      </section>
+
+      {/* User Types Section */}
+      <section className="px-6 py-16">
+        <div className="mx-auto max-w-6xl">
+          <h2 className="text-3xl md:text-4xl font-bold text-center mb-12">
+            Kimler İçin? 👥
+          </h2>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            {userTypes.map((user, index) => (
+              <div
+                key={index}
+                className="card-hover p-8 rounded-3xl bg-gradient-to-br from-primary/10 to-accent/10 text-center"
+              >
+                <div className="text-6xl mb-4">{user.emoji}</div>
+                <h3 className="text-2xl font-bold mb-3">{user.title}</h3>
+                <p className="text-muted-foreground mb-4">{user.description}</p>
+                <Link
+                  href={user.link}
+                  className="inline-block px-6 py-2 rounded-full bg-primary text-primary-foreground font-semibold hover:scale-105 transition-transform"
+                >
+                  {user.cta}
+                </Link>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="px-6 py-8 bg-muted/30 text-center">
+        <p className="text-muted-foreground">
+          Made with ❤️ for 2nd graders and their families
+        </p>
+      </footer>
     </div>
   );
 }
+
+const features = [
+  {
+    emoji: "📚",
+    title: "Dersler",
+    description: "Türkçe, Matematik, Hayat Bilgisi ve daha fazlası oyunlaştırılmış derslerle.",
+  },
+  {
+    emoji: "🏆",
+    title: "Rozetler & XP",
+    description: "Öğrendikçe rozet topla, seviye atla ve liderlik tablosunda yerini al.",
+  },
+  {
+    emoji: "🤖",
+    title: "AI Konu Anlatımı",
+    description: "Yapay zeka ile her konuyu anlaşılır şekilde öğren.",
+  },
+  {
+    emoji: "👨‍👩‍👧‍👦",
+    title: "Veli Etkileşimi",
+    description: "Diğer velilerle iletişim kur, deneyim paylaş.",
+  },
+  {
+    emoji: "📊",
+    title: "İlerleme Takibi",
+    description: "Çocuğunuzun gelişimini adım adım takip edin.",
+  },
+  {
+    emoji: "🎨",
+    title: "Çocuk Dostu Tasarım",
+    description: "Pastel renkler ve animasyonlar ile öğrenmenin keyfini çıkarın.",
+  },
+];
+
+const userTypes = [
+  {
+    emoji: "👧",
+    title: "Öğrenciler",
+    description: "Derslerini çalış, rozetleri topla, öğrenirken eğlen!",
+    link: "/student",
+    cta: "Öğrenmeye Başla",
+  },
+  {
+    emoji: "👩",
+    title: "Veliler",
+    description: "Çocuğunuzun ilerlemesini takip edin, diğer velilerle bağlantı kurun.",
+    link: "/parent",
+    cta: "Takip Et",
+  },
+  {
+    emoji: "👨‍🏫",
+    title: "Öğretmenler",
+    description: "Sınıfınızı yönetin, içerik hazırlayın, öğrencilerinizi takip edin.",
+    link: "/teacher",
+    cta: "Sınıf Yönetimi",
+  },
+];
