@@ -4,6 +4,8 @@ import { useEffect, useState, useCallback } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import type { SchoolClass } from "@/types/teacher"
+import { ANNUAL_PLANS, getCurrentTheme } from "@/lib/annual-plans"
+import { CalendarDays } from "lucide-react"
 
 /**
  * /ogretmen — öğretmen paneli (Faz 4).
@@ -77,8 +79,14 @@ export default function TeacherDashboardPage() {
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-4">
           <h1 className="text-2xl font-bold">👩‍🏫 Öğretmen Paneli</h1>
           <Link
-            href="/dashboard"
+            href="/yillik-planlar"
             className="ml-auto rounded-full bg-muted px-4 py-2 text-sm hover:bg-muted/80"
+          >
+            📅 Yıllık Planlar
+          </Link>
+          <Link
+            href="/dashboard"
+            className="rounded-full bg-muted px-4 py-2 text-sm hover:bg-muted/80"
           >
             ← Panele dön
           </Link>
@@ -86,6 +94,9 @@ export default function TeacherDashboardPage() {
       </header>
 
       <main className="mx-auto max-w-5xl px-4 py-8">
+        {/* Bu haftanın konusu (haftalık nav) */}
+        <WeeklyBand />
+
         {/* Yeni sınıf oluştur */}
         <section className="mb-8 rounded-3xl border-2 border-border/50 bg-card p-6">
           <h2 className="mb-3 text-xl font-bold">➕ Yeni Sınıf Oluştur</h2>
@@ -148,5 +159,49 @@ export default function TeacherDashboardPage() {
         </section>
       </main>
     </div>
+  )
+}
+
+/** Bu haftanın konusu mini-bandı — statik annual-plans'tan hesaplanır. */
+function WeeklyBand() {
+  const now = new Date()
+  const active = ANNUAL_PLANS
+    .map((s) => ({ subject: s, theme: getCurrentTheme(s, now) }))
+    .filter((x) => x.theme)
+
+  if (active.length === 0) {
+    return (
+      <Link
+        href="/yillik-planlar"
+        className="mb-8 flex items-center gap-3 rounded-3xl border-2 border-border/50 bg-gradient-to-br from-primary/10 to-accent/10 p-4 text-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
+      >
+        <CalendarDays className="h-5 w-5 shrink-0 text-primary" />
+        <span className="font-semibold">🏖️ Tatil dönemi</span>
+        <span className="text-muted-foreground">— en yakın konuları yıllık planlarda gör</span>
+        <span className="ml-auto font-semibold text-primary">Aç →</span>
+      </Link>
+    )
+  }
+
+  return (
+    <Link
+      href="/yillik-planlar"
+      className="mb-8 block rounded-3xl border-2 border-primary/30 bg-gradient-to-br from-primary/10 to-accent/10 p-4 transition-all hover:-translate-y-0.5 hover:shadow-md"
+    >
+      <div className="mb-2 flex items-center gap-2">
+        <CalendarDays className="h-5 w-5 text-primary" />
+        <h2 className="text-base font-bold">📅 Bu Haftanın Konusu</h2>
+        <span className="ml-auto text-xs text-muted-foreground">
+          {now.toLocaleDateString("tr-TR", { day: "numeric", month: "long" })} · detaylar →
+        </span>
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {active.map(({ subject, theme }) => (
+          <span key={subject.id} className="rounded-full bg-white/70 px-2.5 py-0.5 text-xs">
+            {subject.icon} <strong>{subject.name}:</strong> {theme!.title}
+          </span>
+        ))}
+      </div>
+    </Link>
   )
 }

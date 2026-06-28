@@ -117,12 +117,20 @@ export default function ParentDashboard() {
         <section>
           <div className="mb-4 flex items-center justify-between">
             <h3 className="text-2xl font-bold">Çocuklarım 👶</h3>
-            <button
-              onClick={() => setDialogOpen(true)}
-              className="rounded-full bg-primary px-5 py-2 font-semibold text-primary-foreground shadow-md transition-transform hover:scale-105"
-            >
-              ＋ Çocuk Ekle
-            </button>
+            <div className="flex items-center gap-3">
+              <Link
+                href="/yillik-planlar"
+                className="rounded-full bg-muted px-5 py-2 font-semibold transition-colors hover:bg-muted/80"
+              >
+                📅 Yıllık Planlar
+              </Link>
+              <button
+                onClick={() => setDialogOpen(true)}
+                className="rounded-full bg-primary px-5 py-2 font-semibold text-primary-foreground shadow-md transition-transform hover:scale-105"
+              >
+                ＋ Çocuk Ekle
+              </button>
+            </div>
           </div>
 
           {loading ? (

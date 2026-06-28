@@ -83,3 +83,33 @@ export const assignmentSchema = z.object({
   targetCount: z.number().int().min(1).max(100).optional(),
   dueDate: z.string().trim().optional(),
 })
+
+// ── Yıllık planlar (admin edit) ──
+// Admin edit modu tüm planı PUT'lar. Şema, annual-plans.ts'teki tiplerle
+// birebir; bozuk/gereksiz veriyi kaynaktan önler. Tarihler serbest string
+// ("8 Eylül 2025" gibi Türkçe format) — parse getThemeStatus'ta yapılır.
+
+const planThemeSchema = z.object({
+  order: z.union([z.number(), z.string()]),
+  title: z.string().trim().min(1, "Tema adı gerekli").max(120),
+  startDate: z.string().trim().min(1),
+  endDate: z.string().trim().min(1),
+  hours: z.string().trim().max(40),
+  note: z.string().trim().max(500).optional(),
+})
+
+const subjectPlanSchema = z.object({
+  id: z.string().trim().min(1).max(40),
+  name: z.string().trim().min(1).max(60),
+  icon: z.string().trim().min(1).max(10),
+  color: z.enum([
+    "blue", "green", "purple", "orange", "pink", "red", "indigo", "cyan", "yellow", "teal",
+  ]),
+  weeklyHours: z.number().int().min(0).max(40),
+  subject: z.enum(["math", "turkish", "science", "social", "art", "general"]),
+  themes: z.array(planThemeSchema).max(60),
+})
+
+export const annualPlansSchema = z.object({
+  subjects: z.array(subjectPlanSchema).min(1, "En az bir ders gerekli").max(20),
+})

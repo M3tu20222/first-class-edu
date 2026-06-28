@@ -19,8 +19,10 @@ const ROLE_ROUTES: { prefix: string; roles: string[] }[] = [
   { prefix: "/parent", roles: ["PARENT"] },
   { prefix: "/ogrenci", roles: ["PARENT"] },
   { prefix: "/oyun", roles: ["PARENT"] },
-  // Oyun kütüphanesi: yalnızca giriş yapmış kullanıcı (her rol) açabilir
-  { prefix: "/games", roles: ["PARENT", "TEACHER", "STUDENT", "ADMIN"] },
+    // Oyun kütüphanesi: yalnızca giriş yapmış kullanıcı (her rol) açabilir
+    { prefix: "/games", roles: ["PARENT", "TEACHER", "STUDENT", "ADMIN"] },
+    // Yıllık planlar: giriş yapmış herkes (veli/öğretmen/öğrenci/admin) görebilir
+    { prefix: "/yillik-planlar", roles: ["PARENT", "TEACHER", "STUDENT", "ADMIN"] },
   { prefix: "/ogretmen", roles: ["TEACHER"] },
   // Admin paneli → sadece ADMIN
   { prefix: "/admin", roles: ["ADMIN"] },
@@ -59,6 +61,7 @@ export const config = {
     "/ogrenci/:path*",
     "/oyun/:path*",
     "/games/:path*",
+    "/yillik-planlar/:path*",
     "/ogretmen/:path*",
     "/admin/:path*",
     "/ogrenciler/:path*",
