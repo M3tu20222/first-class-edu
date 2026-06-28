@@ -22,6 +22,8 @@ const ROLE_ROUTES: { prefix: string; roles: string[] }[] = [
   // Oyun kütüphanesi: yalnızca giriş yapmış kullanıcı (her rol) açabilir
   { prefix: "/games", roles: ["PARENT", "TEACHER", "STUDENT", "ADMIN"] },
   { prefix: "/ogretmen", roles: ["TEACHER"] },
+  // Admin paneli → sadece ADMIN
+  { prefix: "/admin", roles: ["ADMIN"] },
   // Eski okul-yönetimi seed ekranları (tüm okulun PII'ı) → sadece ADMIN.
   // NOT: Asıl kilit ilgili /api/* route'larında (requireRole). Bu sadece UX.
   { prefix: "/ogrenciler", roles: ["ADMIN"] },
@@ -58,6 +60,7 @@ export const config = {
     "/oyun/:path*",
     "/games/:path*",
     "/ogretmen/:path*",
+    "/admin/:path*",
     "/ogrenciler/:path*",
     "/ogretmenler/:path*",
     "/dersler/:path*",

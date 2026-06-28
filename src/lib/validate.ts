@@ -72,6 +72,10 @@ export const createClassSchema = z.object({
   name: z.string().trim().min(1, "Sınıf adı gerekli").max(40),
 })
 
+export const adminRoleSchema = z.object({
+  role: z.enum(["PARENT", "TEACHER", "STUDENT", "ADMIN"]),
+})
+
 export const assignmentSchema = z.object({
   classId: z.string().trim().min(1),
   gameId: z.string().trim().min(1),
