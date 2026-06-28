@@ -1,0 +1,152 @@
+"use client"
+
+import { useEffect, useState, useCallback } from "react"
+import { useRouter } from "next/navigation"
+import Link from "next/link"
+import type { SchoolClass } from "@/types/teacher"
+
+/**
+ * /ogretmen — öğretmen paneli (Faz 4).
+ * Sınıflarını listeler, yeni sınıf oluşturur (katılım kodu üretilir).
+ * Sınıfa tıklayınca detay (üye + ödev + rapor).
+ */
+
+interface ClassesResponse {
+  classes: SchoolClass[]
+}
+
+export default function TeacherDashboardPage() {
+  const router = useRouter()
+  const [classes, setClasses] = useState<SchoolClass[]>([])
+  const [loaded, setLoaded] = useState(false)
+  const [newName, setNewName] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+
+  const load = useCallback(async () => {
+    try {
+      const res = await fetch("/api/teacher/classes")
+      if (res.status === 401) {
+        router.replace("/auth/login")
+        return
+      }
+      if (res.ok) {
+        const data = (await res.json()) as ClassesResponse
+        setClasses(data.classes ?? [])
+      }
+    } finally {
+      setLoaded(true)
+    }
+  }, [router])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  async function createClass() {
+    if (!newName.trim()) return
+    setBusy(true)
+    setError("")
+    const res = await fetch("/api/teacher/classes", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: newName }),
+    })
+    if (res.ok) {
+      const cls = await res.json()
+      setClasses((prev) => [cls, ...prev])
+      setNewName("")
+    } else {
+      const d = await res.json().catch(() => ({}))
+      setError(d.error ?? "Oluşturulamadı")
+    }
+    setBusy(false)
+  }
+
+  if (!loaded) {
+    return (
+      <div className="grid min-h-screen place-items-center text-muted-foreground">
+        Yükleniyor...
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="border-b border-border bg-card/50 backdrop-blur">
+        <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-4">
+          <h1 className="text-2xl font-bold">👩‍🏫 Öğretmen Paneli</h1>
+          <Link
+            href="/dashboard"
+            className="ml-auto rounded-full bg-muted px-4 py-2 text-sm hover:bg-muted/80"
+          >
+            ← Panele dön
+          </Link>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-5xl px-4 py-8">
+        {/* Yeni sınıf oluştur */}
+        <section className="mb-8 rounded-3xl border-2 border-border/50 bg-card p-6">
+          <h2 className="mb-3 text-xl font-bold">➕ Yeni Sınıf Oluştur</h2>
+          <p className="mb-4 text-sm text-muted-foreground">
+            Sınıf oluştur, velilere katılım kodunu ver. Veli kodu girince çocuğu
+            sınıfına eklenir.
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <input
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && createClass()}
+              placeholder="Sınıf adı (örn: 2-A)"
+              className="min-w-[200px] flex-1 rounded-2xl border-2 border-border bg-background px-4 py-3 outline-none focus:border-primary"
+            />
+            <button
+              onClick={createClass}
+              disabled={busy || !newName.trim()}
+              className="rounded-2xl bg-primary px-6 py-3 font-semibold text-primary-foreground disabled:opacity-50"
+            >
+              {busy ? "..." : "Oluştur"}
+            </button>
+          </div>
+          {error && <p className="mt-3 text-sm font-semibold text-destructive">{error}</p>}
+        </section>
+
+        {/* Sınıf listesi */}
+        <section>
+          <h2 className="mb-4 text-xl font-bold">Sınıflarım 📚</h2>
+          {classes.length === 0 ? (
+            <div className="rounded-3xl border-2 border-dashed border-border p-10 text-center text-muted-foreground">
+              Henüz sınıfın yok. Yukarıdan ilk sınıfını oluştur! 🎓
+            </div>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2">
+              {classes.map((c) => (
+                <Link
+                  key={String(c._id)}
+                  href={`/ogretmen/sinif/${c._id}`}
+                  className="group rounded-3xl border-2 border-border/50 bg-card p-6 transition-all hover:-translate-y-1 hover:border-primary hover:shadow-lg"
+                >
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-2xl font-bold">{c.name}</h3>
+                    <span className="text-3xl opacity-50 transition-transform group-hover:translate-x-1">
+                      →
+                    </span>
+                  </div>
+                  <div className="mt-4 flex flex-wrap gap-3 text-sm">
+                    <span className="rounded-full bg-secondary px-3 py-1">
+                      👶 {c.memberChildIds?.length ?? 0} öğrenci
+                    </span>
+                    <span className="rounded-full bg-amber-500/15 px-3 py-1 font-mono font-bold text-amber-600">
+                      🔑 {c.code}
+                    </span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+      </main>
+    </div>
+  )
+}

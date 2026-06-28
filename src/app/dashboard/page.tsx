@@ -21,7 +21,7 @@ export default function DashboardPage() {
           router.push("/student")
           break
         case "TEACHER":
-          router.push("/teacher")
+          router.push("/ogretmen")
           break
         default:
           router.push("/")

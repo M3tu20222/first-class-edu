@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Çarpım Yıldızları</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Baloo+2:wght@600;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg-0: #0a0414;
+            --bg-1: #160a2e;
+            --pink: #ff3d9a;
+            --cyan: #2ce0ff;
+            --gold: #ffd56b;
+            --ink: #f6ecff;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: "Fredoka", "Baloo 2", sans-serif;
+            color: var(--ink);
+            background: linear-gradient(160deg, #160a2e, #0a0414);
+            min-height: 100dvh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            user-select: none;
+        }
+
+        header {
+            padding: 12px 16px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.3);
+            z-index: 5;
+        }
+
+        .brand h1 {
+            font-size: clamp(22px, 5vw, 32px);
+            background: linear-gradient(90deg, var(--pink), var(--cyan));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .brand small {
+            font-size: 13px;
+            color: #b79cd6;
+        }
+
+        .chips {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .chip {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            border: 2px solid #b14bff;
+            background: rgba(255, 255, 255, 0.08);
+            color: white;
+            font-weight: 700;
+            font-size: 18px;
+            display: grid;
+            place-items: center;
+            cursor: pointer;
+        }
+
+        .chip.on {
+            background: linear-gradient(135deg, var(--gold), var(--pink));
+            color: #1a0524;
+            border-color: transparent;
+        }
+
+        .stats {
+            display: flex;
+            gap: 12px;
+        }
+
+        .stat {
+            background: rgba(255, 255, 255, 0.08);
+            padding: 8px 14px;
+            border-radius: 12px;
+            text-align: center;
+            min-width: 70px;
+        }
+
+        .stat b {
+            font-size: 20px;
+            font-weight: 800;
+            color: white;
+        }
+
+        main {
+            flex: 1;
+            display: grid;
+            place-items: center;
+            padding: 12px;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            width: 100%;
+            max-width: 620px;
+        }
+
+        @media (min-width:600px) {
+            .board {
+                grid-template-columns: repeat(5, 1fr);
+            }
+        }
+
+        .cell {
+            aspect-ratio: 1/1;
+            position: relative;
+        }
+
+        .card {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: transform .4s ease;
+            transform-style: preserve-3d;
+        }
+
+        .card.up {
+            transform: rotateY(180deg);
+        }
+
+        .card.matched {
+            cursor: default;
+        }
+
+        .face {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            backface-visibility: hidden;
+        }
+
+        .back {
+            background: radial-gradient(circle at 40% 30%, rgba(255, 255, 255, 0.2), #2a103f 70%);
+            border: 3px solid #b14bff;
+        }
+
+        .back::before {
+            content: "✦";
+            font-size: clamp(32px, 7vw, 48px);
+            color: #ff5cc8;
+            animation: twinkle 1.8s infinite alternate;
+        }
+
+        .front {
+            transform: rotateY(180deg);
+            font-size: clamp(17px, 4.2vw, 28px);
+            font-weight: 800;
+            text-align: center;
+            padding: 8px;
+        }
+
+        .card[data-kind="q"] .front {
+            background: radial-gradient(#ff8fcf, #ff3d9a 60%, #7a1bb0);
+            color: white;
+        }
+
+        .card[data-kind="a"] .front {
+            background: radial-gradient(#aef3ff, #2ce0ff 60%, #1f5bd6);
+            color: #06243a;
+        }
+
+        .card.matched .front {
+            background: linear-gradient(135deg, #ffd56b, #ff7ac1);
+            color: #5a1530;
+            animation: pop 0.6s;
+        }
+
+        @keyframes twinkle {
+            from {
+                transform: scale(0.9);
+            }
+
+            to {
+                transform: scale(1.15);
+            }
+        }
+
+        @keyframes pop {
+            0% {
+                transform: scale(0.8) rotateY(180deg);
+            }
+
+            60% {
+                transform: scale(1.15) rotateY(180deg);
+            }
+
+            100% {
+                transform: scale(1) rotateY(180deg);
+            }
+        }
+
+        .win {
+            position: fixed;
+            inset: 0;
+            background: rgba(10, 4, 20, 0.95);
+            display: none;
+            place-items: center;
+            z-index: 100;
+        }
+
+        .win.show {
+            display: grid;
+        }
+
+        .panel {
+            padding: 32px 40px;
+            background: rgba(40, 18, 70, 0.95);
+            border: 2px solid #ff3d9a;
+            border-radius: 24px;
+            text-align: center;
+            max-width: 90vw;
+        }
+
+        .panel h2 {
+            font-size: clamp(28px, 8vw, 48px);
+            background: linear-gradient(var(--gold), var(--pink));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 12px;
+        }
+
+        .play {
+            margin-top: 20px;
+            padding: 14px 32px;
+            font-size: 20px;
+            font-weight: 800;
+            background: linear-gradient(var(--gold), var(--pink));
+            border: none;
+            border-radius: 9999px;
+            color: #2a0518;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="brand">
+            <h1>✦ Çarpım Yıldızları ✦</h1>
+            <small>Eşleştir, çöz, parılda!</small>
+        </div>
+
+        <div class="chips" id="chips"></div>
+
+        <div class="stats">
+            <div class="stat"><b id="time">00:00</b>
+                <div style="font-size:11px">Süre</div>
+            </div>
+            <div class="stat"><b id="moves">0</b>
+                <div style="font-size:11px">Hamle</div>
+            </div>
+            <div class="stat"><b id="found">0/10</b>
+                <div style="font-size:11px">Eşleşen</div>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <div class="board" id="board"></div>
+    </main>
+
+    <div class="win" id="win">
+        <div class="panel">
+            <h2>Aferin! 🎉</h2>
+            <p id="winSub">Bütün yıldızları eşleştirdin</p>
+            <div style="margin:20px 0;display:flex;gap:30px;justify-content:center;">
+                <div><b id="winTime">00:00</b>
+                    <div>Süre</div>
+                </div>
+                <div><b id="winMoves">0</b>
+                    <div>Hamle</div>
+                </div>
+            </div>
+            <button class="play" id="winPlay">Tekrar Oyna ✦</button>
+        </div>
+    </div>
+
+    <script>
+        const $ = s => document.querySelector(s);
+        let table = 8, cards = [], active = [], moves = 0, foundPairs = 0, startTime = null, ticker = null;
+
+        function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[a[i], a[j]] = [a[j], a[i]]; } return a; }
+        function fmt(ms) { const t = Math.floor(ms / 1000); return String((t / 60 | 0)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"); }
+
+        function newGame() {
+            if (ticker) clearInterval(ticker);
+            startTime = null; moves = 0; foundPairs = 0; active = [];
+            $("#time").textContent = "00:00";
+            $("#moves").textContent = "0";
+            $("#found").textContent = "0/10";
+            $("#win").classList.remove("show");
+
+            const deck = [];
+            for (let n = 1; n <= 10; n++) {
+                deck.push({ pair: n, kind: "q", label: table + " × " + n });
+                deck.push({ pair: n, kind: "a", label: String(table * n) });
+            }
+            shuffle(deck);
+
+            const board = $("#board");
+            board.innerHTML = "";
+            cards = deck.map(d => {
+                const cell = document.createElement("div");
+                cell.className = "cell";
+                const card = document.createElement("div");
+                card.className = "card";
+                card.dataset.kind = d.kind;
+                card.innerHTML = `
+      <div class="face back"></div>
+      <div class="face front">${d.label}</div>
+    `;
+                cell.appendChild(card);
+                const obj = { ...d, el: card, matched: false };
+                card.addEventListener("click", () => flip(obj));
+                board.appendChild(cell);
+                return obj;
+            });
+        }
+
+        function flip(card) {
+            if (card.matched || active.includes(card)) return;
+
+            if (!startTime) {
+                startTime = Date.now();
+                ticker = setInterval(() => { $("#time").textContent = fmt(Date.now() - startTime); }, 300);
+            }
+
+            card.el.classList.add("up");
+            active.push(card);
+
+            if (active.length === 2) {
+                moves++;
+                $("#moves").textContent = moves;
+                const [a, b] = active;
+
+                if (a.pair === b.pair && a.kind !== b.kind) {
+                    a.matched = b.matched = true;
+                    a.el.classList.add("matched");
+                    b.el.classList.add("matched");
+                    active = [];
+                    foundPairs++;
+                    $("#found").textContent = foundPairs + "/10";
+                    if (foundPairs === 10) win();
+                } else {
+                    setTimeout(() => {
+                        a.el.classList.remove("up");
+                        b.el.classList.remove("up");
+                        active = [];
+                    }, 900);
+                }
+            }
+        }
+
+        function win() {
+            clearInterval(ticker);
+            $("#winTime").textContent = $("#time").textContent;
+            $("#winMoves").textContent = moves;
+            $("#winSub").textContent = table + " çarpım tablosunu çözdün!";
+            $("#win").classList.add("show");
+        }
+
+        // Chip selector
+        for (let n = 2; n <= 10; n++) {
+            const c = document.createElement("div");
+            c.className = "chip" + (n === table ? " on" : "");
+            c.textContent = n;
+            c.onclick = () => {
+                if (n === table) return;
+                table = n;
+                document.querySelectorAll('.chip').forEach(x => x.classList.toggle("on", +x.textContent === n));
+                newGame();
+            };
+            $("#chips").appendChild(c);
+        }
+
+        $("#winPlay").onclick = newGame;
+        newGame();
+    </script>
+</body>
+
+</html>

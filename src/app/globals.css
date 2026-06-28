@@ -72,6 +72,32 @@
   --radius: 1.25rem;
 }
 
+/* === Neon Theme (Oyunlar — ornek.html ruhu) === */
+/* Koyu uzay arka planı + parıltılı neon vurgular.
+   Oyun ekranları bu temayı kullanır; paneller açık tema kullanır. */
+.theme-neon {
+  --background: 270 60% 7%;
+  --foreground: 290 50% 95%;
+  --card: 270 45% 13%;
+  --card-foreground: 290 50% 95%;
+  --popover: 270 45% 11%;
+  --popover-foreground: 290 50% 95%;
+  --primary: 327 100% 61%;      /* neon pink #ff3d9a */
+  --primary-foreground: 270 60% 8%;
+  --secondary: 270 40% 20%;
+  --secondary-foreground: 290 50% 95%;
+  --muted: 270 35% 22%;
+  --muted-foreground: 280 30% 70%;
+  --accent: 192 100% 59%;       /* neon cyan #2ce0ff */
+  --accent-foreground: 210 80% 12%;
+  --destructive: 0 90% 65%;
+  --destructive-foreground: 0 0% 98%;
+  --border: 280 50% 30%;
+  --input: 270 40% 18%;
+  --ring: 327 100% 61%;
+  --radius: 1.5rem;
+}
+
 @theme inline {
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
@@ -92,8 +118,32 @@
   --color-border: hsl(var(--border));
   --color-input: hsl(var(--input));
   --color-ring: hsl(var(--ring));
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+
+  /* === Oyun/Gamification marka renkleri (tema-agnostik) === */
+  --color-neon-pink: #ff3d9a;
+  --color-neon-cyan: #2ce0ff;
+  --color-neon-gold: #ffd56b;
+  --color-neon-purple: #b14bff;
+  --color-success: #34d399;
+  --color-warning: #fbbf24;
+  --color-danger: #f87171;
+
+  --font-sans: var(--font-fredoka), "Fredoka", "Nunito", sans-serif;
+  --font-display: var(--font-fredoka), "Fredoka", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", monospace;
+
+  /* Animasyonlar (Tailwind v4 @theme'de keyframe olarak) */
+  --animate-float: float 3s ease-in-out infinite;
+  --animate-wiggle: wiggle 1s ease-in-out infinite;
+  --animate-sparkle: sparkle 1.5s ease-in-out infinite;
+  --animate-pop: pop 0.6s ease-out;
+  --animate-twinkle: twinkle 1.8s infinite alternate;
+  --animate-shimmer: shimmer 2s linear infinite;
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
 }
 
 * {
@@ -165,6 +215,38 @@ body {
   animation: sparkle 1.5s ease-in-out infinite;
 }
 
+/* Yanlış cevap — yatay sallanma (gözden kaçmaz) */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  15% { transform: translateX(-8px); }
+  30% { transform: translateX(7px); }
+  45% { transform: translateX(-6px); }
+  60% { transform: translateX(4px); }
+  75% { transform: translateX(-2px); }
+}
+.animate-shake {
+  animation: shake 0.45s cubic-bezier(.36,.07,.19,.97) both;
+}
+
+/* Doğru cevap / ödül — "pop" büyüyüp yerine oturma */
+@keyframes pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.14); }
+  70% { transform: scale(0.97); }
+  100% { transform: scale(1); }
+}
+.animate-pop {
+  animation: pop 0.4s ease-out both;
+}
+
+/* Erişilebilirlik: hareketi azalt tercihi olanlarda animasyonları sustur */
+@media (prefers-reduced-motion: reduce) {
+  .animate-shake,
+  .animate-pop {
+    animation: none;
+  }
+}
+
 /* Rounded everything for kid-friendly look */
 button, .btn, [role="button"] {
   border-radius: var(--radius);
@@ -213,4 +295,75 @@ button, .btn, [role="button"] {
 
 ::-webkit-scrollbar-thumb:hover {
   background: hsla(var(--primary) / 0.8);
+}
+
+/* === Oyun & Gamification yardımcı sınıfları ===
+   ornek.html ruhundan alınan, tüm oyunlarda yeniden kullanılan efektler. */
+
+/* 3D kart çevirme altyapısı (hafıza oyunları, flip kartlar) */
+.flip-3d {
+  transform-style: preserve-3d;
+  transition: transform 0.4s ease;
+}
+.flip-3d.is-flipped {
+  transform: rotateY(180deg);
+}
+.flip-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.flip-back {
+  transform: rotateY(180deg);
+}
+
+/* Neon parıltı (glow) — kart/buttons üzerine */
+.glow-pink {
+  box-shadow: 0 0 20px hsla(327, 100%, 61%, 0.5), 0 0 40px hsla(327, 100%, 61%, 0.2);
+}
+.glow-cyan {
+  box-shadow: 0 0 20px hsla(192, 100%, 59%, 0.5), 0 0 40px hsla(192, 100%, 59%, 0.2);
+}
+.glow-gold {
+  box-shadow: 0 0 20px hsla(43, 100%, 70%, 0.5), 0 0 40px hsla(43, 100%, 70%, 0.2);
+}
+
+/* Gradient metin (başlıklar, rozetler) */
+.text-gradient-pink {
+  background: linear-gradient(90deg, var(--color-neon-pink), var(--color-neon-cyan));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.text-gradient-gold {
+  background: linear-gradient(90deg, var(--color-neon-gold), var(--color-neon-pink));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Parıldayan/kayan shine efekti (premium kartlar, ödüller) */
+.shine {
+  background: linear-gradient(110deg, transparent 30%, hsla(0, 0%, 100%, 0.4) 50%, transparent 70%);
+  background-size: 200% 100%;
+  animation: shimmer 2s linear infinite;
+}
+
+/* Dokunmatik dostu — çocuklar için büyük tıklama hedefleri */
+.touch-target {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* Oyun tahtası (grid) yardımcı */
+.game-grid {
+  display: grid;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+/* Yuvarlatılmış, parlatılmış yüzey (oyun kartları) */
+.surface-glass {
+  background: hsla(var(--card) / 0.6);
+  backdrop-filter: blur(12px);
+  border: 1px solid hsla(var(--primary) / 0.3);
 }

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { createUser, getMongoClient } from "@/lib/auth/config"
+import { createUser } from "@/lib/auth/config"
 
 export async function POST(request: Request) {
   try {
@@ -10,6 +10,16 @@ export async function POST(request: Request) {
     if (!name || !email || !password || !role) {
       return NextResponse.json(
         { error: "Tüm alanlar gereklidir" },
+        { status: 400 }
+      )
+    }
+
+    // GÜVENLİK: rol kendi kendine atanamaz. ADMIN ASLA kayıttan verilmez,
+    // yoksa biri kendini admin yapıp tüm okul PII'ına erişir. Sadece bu üçü.
+    const ALLOWED_SIGNUP_ROLES = ["PARENT", "TEACHER", "STUDENT"]
+    if (!ALLOWED_SIGNUP_ROLES.includes(role)) {
+      return NextResponse.json(
+        { error: "Geçersiz rol seçimi" },
         { status: 400 }
       )
     }
@@ -32,17 +42,18 @@ export async function POST(request: Request) {
       gender,
     })
 
-    // Don't return password in response
-    const { password: _, ...userWithoutPassword } = user as any
+    // Şifreyi cevapta döndürme
+    const userWithoutPassword = { ...(user as Record<string, unknown>) }
+    delete userWithoutPassword.password
 
     return NextResponse.json(
       { user: userWithoutPassword, message: "Kayıt başarılı" },
       { status: 201 }
     )
-  } catch (error: any) {
+  } catch (error) {
     console.error("Register error:", error)
 
-    if (error.message === "User already exists") {
+    if (error instanceof Error && error.message === "User already exists") {
       return NextResponse.json(
         { error: "Bu e-posta ile kayıtlı bir kullanıcı var" },
         { status: 409 }

@@ -3,16 +3,19 @@
 import { useSession, signOut } from "next-auth/react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
-import { useEffect, useState } from "react"
+import { useEffect, useState, useCallback } from "react"
+import { AddChildDialog } from "@/components/parent/add-child-dialog"
+import type { ChildProfile } from "@/types/child"
 
 export default function ParentDashboard() {
   const { data: session, status } = useSession()
   const router = useRouter()
   const [mounted, setMounted] = useState(false)
+  const [children, setChildren] = useState<ChildProfile[]>([])
+  const [loading, setLoading] = useState(true)
+  const [dialogOpen, setDialogOpen] = useState(false)
 
-  useEffect(() => {
-    setMounted(true)
-  }, [])
+  useEffect(() => setMounted(true), [])
 
   useEffect(() => {
     if (status === "unauthenticated") {
@@ -22,11 +25,28 @@ export default function ParentDashboard() {
     }
   }, [status, session, router])
 
+  const fetchChildren = useCallback(async () => {
+    try {
+      const res = await fetch("/api/parent/children")
+      if (res.ok) setChildren(await res.json())
+    } catch {
+      /* sessiz */
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (status === "authenticated" && session?.user?.role === "PARENT") {
+      fetchChildren()
+    }
+  }, [status, session, fetchChildren])
+
   if (!mounted || status === "loading") {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="flex min-h-screen items-center justify-center">
         <div className="text-center">
-          <div className="text-6xl mb-4 animate-bounce">🎒</div>
+          <div className="mb-4 animate-bounce text-6xl">🎒</div>
           <p className="text-xl text-muted-foreground">Yükleniyor...</p>
         </div>
       </div>
@@ -35,30 +55,33 @@ export default function ParentDashboard() {
 
   if (!session) return null
 
+  const parentName = session.user.name ?? "Veli"
+  const familyXp = children.reduce((sum, c) => sum + (c.xp ?? 0), 0)
+  const familyCoins = children.reduce((sum, c) => sum + (c.coins ?? 0), 0)
+
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="border-b border-border bg-card/50 backdrop-blur sticky top-0 z-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
+      <header className="sticky top-0 z-10 border-b border-border bg-card/50 backdrop-blur">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex h-16 items-center justify-between">
             <div className="flex items-center gap-3">
               <span className="text-3xl">👩</span>
               <div>
-                <h1 className="font-bold text-lg">Veli Paneli</h1>
-                <p className="text-sm text-muted-foreground">{session.user.name}</p>
+                <h1 className="text-lg font-bold">Veli Paneli</h1>
+                <p className="text-sm text-muted-foreground">{parentName}</p>
               </div>
             </div>
-
-            <div className="flex items-center gap-4">
-              {/* XP Display */}
-              <div className="hidden sm:flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10">
-                <span className="text-xl">⭐</span>
-                <span className="font-semibold">{session.user.xp || 0} XP</span>
-              </div>
-
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => router.push("/parent/play")}
+                className="rounded-full bg-primary px-5 py-2 font-semibold text-primary-foreground shadow-md transition-transform hover:scale-105"
+              >
+                🎮 Oyna
+              </button>
               <button
                 onClick={() => signOut({ callbackUrl: "/" })}
-                className="px-4 py-2 rounded-full bg-muted hover:bg-muted/80 transition-colors"
+                className="rounded-full bg-muted px-4 py-2 transition-colors hover:bg-muted/80"
               >
                 Çıkış
               </button>
@@ -67,106 +90,128 @@ export default function ParentDashboard() {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Welcome Section */}
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        {/* Karşılama */}
         <section className="mb-8">
-          <div className="card-hover p-8 rounded-3xl bg-gradient-to-br from-primary/20 to-accent/20 text-center">
-            <h2 className="text-3xl font-bold mb-2">
-              Hoş Geldin, {session.user.name.split(" ")[0]}! 👋
+          <div className="card-hover rounded-3xl bg-gradient-to-br from-primary/20 to-accent/20 p-8 text-center">
+            <h2 className="mb-2 text-3xl font-bold">
+              Hoş Geldin, {parentName.split(" ")[0]}! 👋
             </h2>
-            <p className="text-muted-foreground text-lg">
-              Çocuğunun gelişimini takip et, diğer velilerle bağlantı kur
+            <p className="text-lg text-muted-foreground">
+              Çocuklarının macerasını takip et, ilerlemesini birlikte kutla
             </p>
           </div>
         </section>
 
-        {/* Quick Stats */}
+        {/* Aile özeti */}
         <section className="mb-8">
-          <h3 className="text-2xl font-bold mb-4">Özet 📊</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="card-hover p-6 rounded-3xl bg-card border-2 border-border/50 text-center">
-              <div className="text-4xl mb-2">📚</div>
-              <div className="text-3xl font-bold text-primary">0</div>
-              <div className="text-muted-foreground">Tamamlanan Ders</div>
-            </div>
-            <div className="card-hover p-6 rounded-3xl bg-card border-2 border-border/50 text-center">
-              <div className="text-4xl mb-2">🏆</div>
-              <div className="text-3xl font-bold text-primary">0</div>
-              <div className="text-muted-foreground">Kazanılan Rozet</div>
-            </div>
-            <div className="card-hover p-6 rounded-3xl bg-card border-2 border-border/50 text-center">
-              <div className="text-4xl mb-2">🔥</div>
-              <div className="text-3xl font-bold text-primary">0</div>
-              <div className="text-muted-foreground">Gün Serisi</div>
-            </div>
+          <h3 className="mb-4 text-2xl font-bold">Aile Özeti 📊</h3>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <StatCard emoji="👧" value={String(children.length)} label="Çocuk" />
+            <StatCard emoji="⭐" value={familyXp.toLocaleString("tr-TR")} label="Aile XP'si" />
+            <StatCard emoji="🪙" value={familyCoins.toLocaleString("tr-TR")} label="Aile Jetonu" />
           </div>
         </section>
 
-        {/* Quick Actions */}
-        <section className="mb-8">
-          <h3 className="text-2xl font-bold mb-4">Hızlı Eylemler ⚡</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Link
-              href="/parent/children"
-              className="card-hover p-6 rounded-3xl bg-card border-2 border-border/50 flex items-center gap-4"
-            >
-              <div className="text-4xl">👧</div>
-              <div>
-                <div className="font-bold text-lg">Çocuğumun Profili</div>
-                <div className="text-muted-foreground">İlerlemeyi gör</div>
-              </div>
-            </Link>
-
-            <Link
-              href="/parent/lessons"
-              className="card-hover p-6 rounded-3xl bg-card border-2 border-border/50 flex items-center gap-4"
-            >
-              <div className="text-4xl">📖</div>
-              <div>
-                <div className="font-bold text-lg">Ders Programı</div>
-                <div className="text-muted-foreground">Bu haftanın konuları</div>
-              </div>
-            </Link>
-
-            <Link
-              href="/social"
-              className="card-hover p-6 rounded-3xl bg-card border-2 border-border/50 flex items-center gap-4"
-            >
-              <div className="text-4xl">💬</div>
-              <div>
-                <div className="font-bold text-lg">Sosyal Feed</div>
-                <div className="text-muted-foreground">Velilerle sohbet</div>
-              </div>
-            </Link>
-
-            <Link
-              href="/badges"
-              className="card-hover p-6 rounded-3xl bg-card border-2 border-border/50 flex items-center gap-4"
-            >
-              <div className="text-4xl">🏅</div>
-              <div>
-                <div className="font-bold text-lg">Rozetler</div>
-                <div className="text-muted-foreground">Başarıları gör</div>
-              </div>
-            </Link>
-          </div>
-        </section>
-
-        {/* Child Profile Card (Placeholder) */}
+        {/* Çocuklar */}
         <section>
-          <h3 className="text-2xl font-bold mb-4">Çocuğum 👶</h3>
-          <div className="card-hover p-8 rounded-3xl bg-gradient-to-br from-primary/10 to-accent/10 text-center border-2 border-dashed border-border">
-            <div className="text-6xl mb-4">➕</div>
-            <h4 className="text-xl font-bold mb-2">Henüz Çocuk Eklenmedi</h4>
-            <p className="text-muted-foreground mb-4">
-              Çocuğunu ekleyerek ilerleme takibine başla
-            </p>
-            <button className="px-6 py-3 rounded-full bg-primary text-primary-foreground font-semibold hover:scale-105 transition-transform">
-              Çocuk Ekle
+          <div className="mb-4 flex items-center justify-between">
+            <h3 className="text-2xl font-bold">Çocuklarım 👶</h3>
+            <button
+              onClick={() => setDialogOpen(true)}
+              className="rounded-full bg-primary px-5 py-2 font-semibold text-primary-foreground shadow-md transition-transform hover:scale-105"
+            >
+              ＋ Çocuk Ekle
             </button>
           </div>
+
+          {loading ? (
+            <div className="rounded-3xl border-2 border-dashed border-border p-12 text-center text-muted-foreground">
+              Yükleniyor...
+            </div>
+          ) : children.length === 0 ? (
+            <button
+              onClick={() => setDialogOpen(true)}
+              className="w-full rounded-3xl border-2 border-dashed border-border bg-gradient-to-br from-primary/10 to-accent/10 p-12 text-center transition-colors hover:border-primary/50"
+            >
+              <div className="mb-4 text-6xl">➕</div>
+              <h4 className="mb-2 text-xl font-bold">Henüz Çocuk Eklenmedi</h4>
+              <p className="mb-4 text-muted-foreground">
+                İlk çocuğunu ekle, oyun oynamaya ve XP toplamaya başlasın!
+              </p>
+              <span className="inline-block rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground">
+                İlk Çocuğu Ekle
+              </span>
+            </button>
+          ) : (
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {children.map((child) => (
+                <ChildCard key={String(child._id)} child={child} />
+              ))}
+            </div>
+          )}
         </section>
       </main>
+
+      <AddChildDialog
+        open={dialogOpen}
+        onClose={() => setDialogOpen(false)}
+        onCreated={(child) => setChildren((prev) => [...prev, child])}
+      />
     </div>
+  )
+}
+
+function StatCard({ emoji, value, label }: { emoji: string; value: string; label: string }) {
+  return (
+    <div className="card-hover rounded-3xl border-2 border-border/50 bg-card p-6 text-center">
+      <div className="mb-2 text-4xl">{emoji}</div>
+      <div className="text-3xl font-bold text-primary">{value}</div>
+      <div className="text-muted-foreground">{label}</div>
+    </div>
+  )
+}
+
+function ChildCard({ child }: { child: ChildProfile }) {
+  const streak = child.streak?.count ?? 0
+  return (
+    <Link
+      href={`/parent/children/${String(child._id)}`}
+      className="card-hover group flex flex-col rounded-3xl border-2 border-border/50 bg-card p-6 transition-all hover:-translate-y-1 hover:border-primary/50 hover:shadow-xl"
+    >
+      {/* Üst: avatar + isim */}
+      <div className="flex items-center gap-4">
+        <div className="grid h-16 w-16 place-items-center rounded-2xl bg-primary/10 text-4xl">
+          {child.avatar}
+        </div>
+        <div className="min-w-0">
+          <div className="truncate text-xl font-bold">{child.name}</div>
+          <div className="text-sm text-muted-foreground">{child.grade}. Sınıf</div>
+        </div>
+        <div className="ml-auto grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-amber-400 to-orange-500 text-sm font-bold text-white">
+          {child.level}
+        </div>
+      </div>
+
+      {/* Alt: hızlı istatistik */}
+      <div className="mt-4 grid grid-cols-3 gap-2 border-t border-border/50 pt-4 text-center text-sm">
+        <div>
+          <div className="font-bold text-amber-500">⭐ {child.xp ?? 0}</div>
+          <div className="text-xs text-muted-foreground">XP</div>
+        </div>
+        <div>
+          <div className="font-bold text-yellow-600">🪙 {child.coins ?? 0}</div>
+          <div className="text-xs text-muted-foreground">Jeton</div>
+        </div>
+        <div>
+          <div className="font-bold text-orange-500">🔥 {streak}</div>
+          <div className="text-xs text-muted-foreground">Gün</div>
+        </div>
+      </div>
+
+      <div className="mt-4 text-center text-sm font-semibold text-primary opacity-0 transition-opacity group-hover:opacity-100">
+        Detayları Gör →
+      </div>
+    </Link>
   )
 }

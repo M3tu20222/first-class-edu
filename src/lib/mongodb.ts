@@ -30,7 +30,38 @@ if (process.env.NODE_ENV === 'development') {
 
 export async function getDb(): Promise<Db> {
   const client = await clientPromise
-  return client.db()
+  const db = client.db()
+  await ensureIndexes(db)
+  return db
+}
+
+/**
+ * Kritik sorgu index'lerini idempotent olarak oluştur (Faz 6).
+ * İlk bağlantıda bir kez çalışır (global flag ile). Hata olursa sessiz geçer
+ * (index'ler performans içindir, fonksiyonelliği bozmaz).
+ */
+const globalWithIndexFlag = global as typeof globalThis & { _orchestraIndexed?: boolean }
+async function ensureIndexes(db: Db): Promise<void> {
+  if (globalWithIndexFlag._orchestraIndexed) return
+  globalWithIndexFlag._orchestraIndexed = true
+  try {
+    await Promise.all([
+      db.collection('childProfiles').createIndex({ parentId: 1 }),
+      db.collection('gameSessions').createIndex({ childProfileId: 1, playedAt: -1 }),
+      db.collection('gameSessions').createIndex({ childProfileId: 1, gameId: 1 }),
+      db.collection('dailyQuests').createIndex(
+        { childProfileId: 1, date: 1 },
+        { unique: true }
+      ),
+      db.collection('schoolClasses').createIndex({ teacherId: 1 }),
+      db.collection('schoolClasses').createIndex({ code: 1 }, { unique: true }),
+      db.collection('assignments').createIndex({ classId: 1 }),
+      // Tam metin arama (rozet/rapor arama)
+      db.collection('gameSessions').createIndex({ gameId: 'text', subject: 'text' }),
+    ])
+  } catch {
+    // index oluşturma hatası kritik değil
+  }
 }
 
 export default clientPromise

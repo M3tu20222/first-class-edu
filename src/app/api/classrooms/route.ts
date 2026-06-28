@@ -1,8 +1,12 @@
 import { NextResponse } from 'next/server'
 import { getDb } from '@/lib/mongodb'
+import { requireRole } from '@/lib/auth/session'
 import { ClassRoom } from '@/types/models'
 
 export async function GET() {
+  // Okul geneli sınıf/öğrenci verisi — sadece ADMIN
+  const denied = await requireRole(['ADMIN'])
+  if (denied) return denied
   try {
     const db = await getDb()
     const classRooms = await db

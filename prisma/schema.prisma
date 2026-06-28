@@ -1,3 +1,18 @@
+// ============================================================================
+// ⚠️  BU DOSYA KULLANILMIYOR (DEVRE DIŞI)
+// ----------------------------------------------------------------------------
+// Bu proje Prisma KULLANMIYOR. Veri katmanı native mongodb driver üzerinden
+// çalışır: src/lib/mongodb.ts → getDb(). Aşağıdaki model eski bir okul-yönetimi
+// tasarımıdır (Post/Comment/Class) ve gerçek veriyle uyumsuzdur.
+//
+// KOLEKSİYON ŞEKİLLERİNİN KAYNAK DOĞRULUĞU TypeScript interface'leridir:
+//   - src/types/auth.ts     → User (veli/öğretmen/öğrenci hesabı)
+//   - src/types/models.ts   → Teacher/Student/Course/ClassRoom (eski seed verisi)
+//   - src/types/child.ts    → ChildProfile + GameSession (oyun platformu)
+//
+// Yeni alan gerekirse ilgili interface'i düzenle, koleksiyon şemasızdır.
+// ============================================================================
+
 // Prisma Schema for İkinci Sınıf Eğitim Platformu
 // Database: MongoDB (Prisma 7)
 

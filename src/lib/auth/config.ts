@@ -1,6 +1,12 @@
 import { NextAuthOptions } from "next-auth"
 import CredentialsProvider from "next-auth/providers/credentials"
-import { MongoClient } from "mongodb"
+import { MongoClient, ObjectId } from "mongodb"
+import bcrypt from "bcryptjs"
+
+/** bcrypt hash'i mi (düz metin eski kayıtlardan ayırmak için)? */
+function isHashed(pw: string | undefined): boolean {
+  return typeof pw === "string" && /^\$2[aby]\$/.test(pw)
+}
 
 // MongoDB connection helper
 let client: MongoClient | null = null
@@ -27,7 +33,7 @@ async function findUserByEmail(email: string) {
 async function findUserById(id: string) {
   const client = await getMongoClient()
   const users = client.db().collection("User")
-  return await users.findOne({ _id: id })
+  return await users.findOne({ _id: new ObjectId(id) })
 }
 
 async function createUser(userData: {
@@ -48,6 +54,7 @@ async function createUser(userData: {
 
   const result = await users.insertOne({
     ...userData,
+    password: await bcrypt.hash(userData.password, 10), // ASLA düz metin saklama
     xp: 0,
     level: 1,
     badgeIds: [],
@@ -78,9 +85,25 @@ export const authOptions: NextAuthOptions = {
           throw new Error("Kullanıcı bulunamadı")
         }
 
-        // In production, use bcrypt to compare passwords
-        // const isValid = await bcrypt.compare(credentials.password, user.password)
-        const isValid = credentials.password === user.password
+        const stored = user.password as string | undefined
+        let isValid = false
+        if (isHashed(stored)) {
+          // Normal yol: bcrypt karşılaştırması
+          isValid = await bcrypt.compare(credentials.password, stored!)
+        } else if (stored) {
+          // Eski düz metin kayıt → eşleşirse hash'e YÜKSELT (tembel migration)
+          isValid = credentials.password === stored
+          if (isValid) {
+            const client = await getMongoClient()
+            await client
+              .db()
+              .collection("User")
+              .updateOne(
+                { _id: user._id },
+                { $set: { password: await bcrypt.hash(credentials.password, 10) } }
+              )
+          }
+        }
 
         if (!isValid) {
           throw new Error("Hatalı şifre")
@@ -128,7 +151,6 @@ export const authOptions: NextAuthOptions = {
 
   pages: {
     signIn: "/auth/login",
-    signUp: "/auth/register",
     error: "/auth/error",
   },
 
