@@ -7,6 +7,7 @@ import { useSession } from "next-auth/react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import {
+  ANNUAL_PLANS,
   getThemeStatus,
   getCurrentTheme,
   getNearestTheme,
@@ -353,6 +354,7 @@ function EditableSubjectCard({
 export default function YillikPlanlarPage() {
   const { data: session, status } = useSession()
   const router = useRouter()
+  // Admin edit modu tüm subjects dizisini ister (PUT için)
   const [subjects, setSubjects] = useState<SubjectPlan[]>([])
   const [meta, setMeta] = useState<{ version: number; updatedAt: string | null } | null>(null)
   const [loading, setLoading] = useState(true)
@@ -360,8 +362,20 @@ export default function YillikPlanlarPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
 
+  // Görüntüleme modu (öğretmen/veli/öğrenci): ders bazında lazy fetch.
+  // Ders listesi statik ANNUAL_PLANS'tan (hafif), seçili dersin DETAYI API'den.
+  const [selectedSubjectId, setSelectedSubjectId] = useState<string>(() => {
+    const now0 = new Date()
+    // Bu haftanın konusu olan ilk ders; yoksa en yakın, yoksa ilk ders
+    const withActive = ANNUAL_PLANS.find((s) => getCurrentTheme(s, now0) || getNearestTheme(s, now0))
+    return withActive?.id ?? ANNUAL_PLANS[0]?.id ?? ""
+  })
+  const [activeSubject, setActiveSubject] = useState<SubjectPlan | null>(null)
+  const [loadingSubject, setLoadingSubject] = useState(false)
+
   const isAdmin = session?.user?.role === "ADMIN"
 
+  // Admin: tüm planı yükle (edit modu için). Öğretmen/veli/öğrenci: full GET ÇEKMEZ.
   const load = useCallback(async () => {
     try {
       const res = await fetch("/api/annual-plans")
@@ -386,13 +400,97 @@ export default function YillikPlanlarPage() {
     }
   }, [router])
 
+  // Görüntüleme modu: tek ders lazy fetch (cache'li endpoint)
+  const loadSubject = useCallback(async (subjectId: string) => {
+    if (!subjectId) return
+    setLoadingSubject(true)
+    setError("")
+    try {
+      const res = await fetch(`/api/annual-plans/${subjectId}`)
+      if (res.status === 401) {
+        router.replace("/auth/login")
+        return
+      }
+      if (res.ok) {
+        const data = await res.json()
+        setActiveSubject(data.subject ?? null)
+        if (data.meta) {
+          setMeta({
+            version: data.meta.version ?? 0,
+            updatedAt: data.meta.updatedAt
+              ? new Date(data.meta.updatedAt).toISOString()
+              : null,
+          })
+        }
+      } else {
+        setActiveSubject(null)
+      }
+    } catch {
+      // DB erişilemezse statik fallback (endpoint kendi içinde de yapıyor ama
+      // ağ hatası için burada da düşürelim)
+      const fallback = ANNUAL_PLANS.find((s) => s.id === subjectId) ?? null
+      setActiveSubject(fallback)
+    } finally {
+      setLoadingSubject(false)
+    }
+  }, [router])
+
   useEffect(() => {
     if (status === "unauthenticated") router.push("/auth/login")
   }, [status, router])
 
   useEffect(() => {
-    if (status === "authenticated") load()
-  }, [status, load])
+    if (status !== "authenticated") return
+    let cancelled = false
+    async function run() {
+      if (isAdmin) {
+        // Admin tüm planı yükler (edit modu için)
+        try {
+          const res = await fetch("/api/annual-plans")
+          if (cancelled) return
+          if (res.status === 401) {
+            router.replace("/auth/login")
+            return
+          }
+          if (res.ok) {
+            const data = await res.json()
+            if (cancelled) return
+            setSubjects(data.subjects ?? [])
+            if (data.meta) {
+              setMeta({
+                version: data.meta.version ?? 0,
+                updatedAt: data.meta.updatedAt
+                  ? new Date(data.meta.updatedAt).toISOString()
+                  : null,
+              })
+            }
+          }
+        } catch {
+          if (!cancelled) setError("Planlar yüklenemedi")
+        } finally {
+          if (!cancelled) setLoading(false)
+        }
+      } else {
+        // Öğretmen/veli/öğrenci: ders listesi statikten, ilk seçili ders lazy.
+        // Sonraki ders değişimleri selectSubject() içinde yüklenir.
+        setLoading(false)
+        await loadSubject(selectedSubjectId)
+      }
+    }
+    void run()
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, isAdmin])
+
+  // Ders seçilince yeni dersin detayını çek
+  function selectSubject(subjectId: string) {
+    if (subjectId === selectedSubjectId) return
+    setSelectedSubjectId(subjectId)
+    setActiveSubject(null) // yükleme öncesi temizle (loading state)
+    void loadSubject(subjectId)
+  }
 
   // Edit modundan çıkınca değişiklikleri at, DB'den reload et
   function cancelEdit() {
@@ -447,7 +545,9 @@ export default function YillikPlanlarPage() {
   if (status !== "authenticated") return null
 
   const now = new Date()
-  const totalHours = subjects.reduce((sum, s) => sum + s.weeklyHours, 0)
+  // Görüntüleme modunda subjects boş olabilir (admin değilse) → statikten hesapla
+  const displaySubjects = subjects.length > 0 ? subjects : ANNUAL_PLANS
+  const totalHours = displaySubjects.reduce((sum, s) => sum + s.weeklyHours, 0)
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-50">
@@ -512,8 +612,8 @@ export default function YillikPlanlarPage() {
           </div>
         )}
 
-        {/* Haftalık nav (edit modunda değilse) */}
-        {!editMode && <div className="mb-6"><WeeklyNav subjects={subjects} now={now} /></div>}
+        {/* Haftalık nav (edit modunda değilse) — statik veriyle çalışır */}
+        {!editMode && <div className="mb-6"><WeeklyNav subjects={displaySubjects} now={now} /></div>}
 
         {/* Özet kartları */}
         <div className="mb-8 grid grid-cols-2 gap-4 sm:grid-cols-3">
@@ -523,7 +623,7 @@ export default function YillikPlanlarPage() {
                 <BookOpen className="h-6 w-6" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-gray-900">{subjects.length}</p>
+                <p className="text-2xl font-bold text-gray-900">{displaySubjects.length}</p>
                 <p className="text-xs text-muted-foreground">Ders</p>
               </div>
             </CardContent>
@@ -563,16 +663,67 @@ export default function YillikPlanlarPage() {
         )}
 
         {/* Ders akordeonları / edit kartları */}
-        <div className="space-y-4">
-          {subjects.map((subject) => (
-            <SubjectAccordion
-              key={subject.id}
-              subject={subject}
-              now={now}
-              editMode={editMode}
-            />
-          ))}
-        </div>
+        {editMode ? (
+          // ADMIN EDIT MODU: tüm dersler bir arada (PUT için tüm veri gerekli)
+          <div className="space-y-4">
+            {subjects.map((subject) => (
+              <SubjectAccordion
+                key={subject.id}
+                subject={subject}
+                now={now}
+                editMode={editMode}
+              />
+            ))}
+          </div>
+        ) : (
+          // GÖRÜNTÜLEME MODU (öğretmen/veli/öğrenci/admin-okuma):
+          // Ders seçici + seçili dersin lazy-load detayı
+          <div className="space-y-4">
+            {/* Ders seçici — statik ANNUAL_PLANS'tan (hafif, DB'ye gitmez) */}
+            <div className="flex flex-wrap gap-2">
+              {ANNUAL_PLANS.map((s) => {
+                const selected = s.id === selectedSubjectId
+                const colorClass = subjectColorClasses[s.color] ?? subjectColorClasses.blue
+                return (
+                  <button
+                    key={s.id}
+                    onClick={() => selectSubject(s.id)}
+                    className={`flex items-center gap-2 rounded-full border-2 px-4 py-2 text-sm font-semibold transition-all hover:-translate-y-0.5 ${
+                      selected
+                        ? `${colorClass} shadow-md`
+                        : "border-border bg-white text-muted-foreground hover:border-primary/40"
+                    }`}
+                    aria-pressed={selected}
+                  >
+                    <span className="text-lg">{s.icon}</span>
+                    <span>{s.name}</span>
+                    <span className="text-xs opacity-60">· {s.themes.length}</span>
+                  </button>
+                )
+              })}
+            </div>
+
+            {/* Seçili dersin detayı — /api/annual-plans/[subjectId]'den lazy */}
+            {loadingSubject ? (
+              <div className="rounded-2xl bg-white/70 p-8 text-center">
+                <div className="mb-3 animate-bounce text-4xl">
+                  {ANNUAL_PLANS.find((s) => s.id === selectedSubjectId)?.icon ?? "📚"}
+                </div>
+                <p className="text-sm text-muted-foreground">Ders planı yükleniyor...</p>
+              </div>
+            ) : activeSubject ? (
+              <SubjectAccordion
+                subject={activeSubject}
+                now={now}
+                editMode={false}
+              />
+            ) : (
+              <div className="rounded-2xl bg-destructive/10 p-4 text-center text-sm text-destructive">
+                Bu dersin planı yüklenemedi.
+              </div>
+            )}
+          </div>
+        )}
 
         <p className="mt-8 text-center text-xs text-muted-foreground">
           Kaynak: MEB 2. Sınıf öğretim programları · 2025-2026 yıllık planlar

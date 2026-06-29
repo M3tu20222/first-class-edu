@@ -1,5 +1,6 @@
 import { getDb } from "@/lib/mongodb"
 import { ANNUAL_PLANS, type SubjectPlan } from "@/lib/annual-plans"
+import { unstable_cache, revalidateTag } from "next/cache"
 
 /**
  * Yıllık planlar veri katmanı — tek MongoDB doc (`annualPlans` koleksiyonu).
@@ -9,10 +10,25 @@ import { ANNUAL_PLANS, type SubjectPlan } from "@/lib/annual-plans"
  * `saveAnnualPlans()` ile günceller.
  *
  *   { _id: "current", version: number, year: string, updatedAt: Date, subjects: SubjectPlan[] }
+ *
+ * Cache: ders bazında `getAnnualPlan(subjectId)` `unstable_cache` ile cache'lenir
+ * (dönem boyunca statik veri). Admin `saveAnnualPlans()` yaptığında `revalidateTag`
+ * tüm ders cache'lerini bozar. v16: `revalidateTag(tag, "max")` — 2 argüman.
  */
 
 const COLL = "annualPlans"
 const DOC_ID = "current"
+
+/** Ders cache tag'i — invalidate için kullanılır */
+export function annualPlanTag(subjectId: string) {
+  return `annual-plan-${subjectId}`
+}
+
+/** Tüm dersleri kapsayan ana tag — admin PUT'ta hepsini bozar */
+const ANNUAL_PLAN_ALL_TAG = "annual-plans-all"
+
+/** Cache süresi: 1 saat. Veri dönem boyunca statik; admin edit'te hemen bozulur. */
+const CACHE_TTL = 3600
 
 /** DB doküman tipi (internal). */
 interface AnnualPlanDoc {
@@ -61,6 +77,49 @@ export async function getAnnualPlansMeta(): Promise<{
 }
 
 /**
+ * Tek dersin planını DB'den okur (cache'li). Öğretmen/veli/öğrenci sayfası
+ * tüm 7 dersi değil, sadece seçtiği dersi çeker → küçük response (~1-2KB),
+ * dönem boyunca cache'li.
+ *
+ * Cache: `unstable_cache`, key=subjectId, revalidate=1 saat, tag ile invalidate.
+ * DB'ye erişilemezse statik ANNUAL_PLANS'tan fallback (geliştirme güvenliği).
+ *
+ * NOT: Bu fonksiyon `unstable_cache`'e sarılmış iç fonksiyonu çağırır.
+ * `subjectId` cache key'in parçası olduğundan her ders ayrı cache'lenir.
+ */
+async function fetchSubjectFromDb(subjectId: string): Promise<SubjectPlan | null> {
+  try {
+    const db = await getDb()
+    const doc = await db.collection<AnnualPlanDoc>(COLL).findOne({ _id: DOC_ID })
+    if (!doc) {
+      // DB boş — statik fallback
+      return ANNUAL_PLANS.find((s) => s.id === subjectId) ?? null
+    }
+    return doc.subjects.find((s) => s.id === subjectId) ?? null
+  } catch {
+    return ANNUAL_PLANS.find((s) => s.id === subjectId) ?? null
+  }
+}
+
+// unstable_cache sarmalayıcı — subjectId key + tag ile.
+// keyParts: [subjectId] → her ders ayrı cache girişi.
+const getCachedSubject = unstable_cache(
+  (subjectId: string) => fetchSubjectFromDb(subjectId),
+  ["annual-plan-subject"],
+  {
+    tags: [ANNUAL_PLAN_ALL_TAG],
+    revalidate: CACHE_TTL,
+  }
+)
+
+export async function getAnnualPlan(subjectId: string): Promise<SubjectPlan | null> {
+  // subjectId cache key'in parçası — tag'leri de ekle ki invalidate edilebilsin
+  // Not: unstable_cache keyParts olarak tanımlanır ama subjectId argüman olarak
+  // geçildiğinde zaten cache key'e dahil edilir. Ek tag tek başına yeterli.
+  return getCachedSubject(subjectId)
+}
+
+/**
  * Yıllık planı idempotent yazar (ADMIN). Tüm `subjects` dizisini değiştirir,
  * version'ı artırır. Son yazılan kazanır — Türkiye'nin düzensiz güncellemelerine
  * uygun (admin yanlış yüklese bile üzerine yazar, bozulmaz).
@@ -80,4 +139,13 @@ export async function saveAnnualPlans(subjects: SubjectPlan[]): Promise<void> {
     },
     { upsert: true }
   )
+  // v16: revalidateTag 2 argüman ister (tag, cacheLife profile).
+  // "max" cacheLife → bu profile ile cache'lenen tüm girişleri bozar.
+  // Tüm ders cache'lerini tek tag ile bozarız (ANNUAL_PLAN_ALL_TAG).
+  try {
+    revalidateTag(ANNUAL_PLAN_ALL_TAG, "max")
+  } catch {
+    // revalidateTag yalnızca request context'inde çalışır; seed script gibi
+    // context dışı çağrılarda sessizce geç (cache zaten orada değildir).
+  }
 }
