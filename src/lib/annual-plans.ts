@@ -12,8 +12,8 @@
  *
  * Oyun eşleştirme: `subject` alanı oyun registry'sindeki Subject ile eşleşir
  * (turkce→turkish, matematik→math, hayat-bilgisi→science [frontend "Hayat
- * Bilgisi"], beden/müzik/serbest→general). Böylece aktif temanın dersine
- * uygun oyunlar önerilebilir.
+ * Bilgisi"], beden→pe, müzik→music, serbest→general). Böylece aktif temanın
+ * dersine uygun oyunlar önerilebilir.
  */
 
 import type { Subject } from "@/types/game"
@@ -107,8 +107,8 @@ export const ANNUAL_PLANS: SubjectPlan[] = [
     icon: "⚽",
     color: "orange",
     weeklyHours: 5,
-    // Henüz beden oyunu yok; general → "yakında" mesajı
-    subject: "general",
+    // Beden oyunları: koşu-yarisi, hareket-taklit
+    subject: "pe",
     themes: [
       { order: 1, title: "Hareketimi Geliştiriyorum", startDate: "8 Eylül 2025", endDate: "12 Aralık 2025", hours: "63", note: "Temel hareket becerileri, oyunlarda grupla hareket" },
       { order: 2, title: "Oyun Kurallarını Uyguluyorum", startDate: "15 Aralık 2025", endDate: "6 Şubat 2026", hours: "24", note: "Oyunlarda hareket kavramları, kurallar, taktik ve strateji" },
@@ -140,8 +140,8 @@ export const ANNUAL_PLANS: SubjectPlan[] = [
     icon: "🎵",
     color: "pink",
     weeklyHours: 1,
-    // Henüz müzik oyunu yok; general → "yakında" mesajı
-    subject: "general",
+    // Müzik oyunları: nota-avi, sarki-dizisi
+    subject: "music",
     themes: [
       { order: 1, title: "İstiklal Marşı, Ses ve Nefes Çalışmaları, Ortama Uygun Müzik, Çalgıları Tanıyalım", startDate: "8 Eylül 2025", endDate: "5 Aralık 2025", hours: "12" },
       { order: 2, title: "Ritim Tutalım, Hız ve Gürlük, Müzik Türleri", startDate: "8 Aralık 2025", endDate: "6 Şubat 2026", hours: "7" },

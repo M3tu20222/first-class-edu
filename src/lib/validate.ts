@@ -106,7 +106,7 @@ const subjectPlanSchema = z.object({
     "blue", "green", "purple", "orange", "pink", "red", "indigo", "cyan", "yellow", "teal",
   ]),
   weeklyHours: z.number().int().min(0).max(40),
-  subject: z.enum(["math", "turkish", "science", "social", "art", "general"]),
+  subject: z.enum(["math", "turkish", "science", "social", "art", "music", "pe", "general"]),
   themes: z.array(planThemeSchema).max(60),
 })
 

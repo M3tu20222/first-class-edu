@@ -8,7 +8,15 @@
  */
 
 /** Ders alanı (MEB müfredatıyla eşleştirilebilir) */
-export type Subject = "math" | "turkish" | "science" | "social" | "art" | "general"
+export type Subject =
+  | "math"
+  | "turkish"
+  | "science"
+  | "social"
+  | "art"
+  | "music"
+  | "pe"
+  | "general"
 
 /** Zorluk */
 export type Difficulty = "easy" | "medium" | "hard"

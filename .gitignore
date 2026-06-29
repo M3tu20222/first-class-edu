@@ -24,6 +24,9 @@
 .DS_Store
 *.pem
 *.md
+
+# Orijinal DOCX kaynak dosyaları (çevrimdışı webmaster işi — repoya dahil değil)
+/yıllık-planlar/
 # debug
 npm-debug.log*
 yarn-debug.log*
